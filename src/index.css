@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@theme { --color-brand:#F07835; --color-ink:#22252A; --font-sans:Manrope,system-ui,sans-serif; }
+body{@apply bg-gray-100 text-ink text-sm}
+.card{@apply bg-white border border-gray-200 rounded-lg shadow-xs p-4}
+.btn{@apply rounded-md border border-gray-300 bg-white px-3 py-1.5 font-semibold cursor-pointer hover:bg-gray-50}
+.primary{@apply bg-brand border-brand text-ink hover:bg-orange-400}
+.input{@apply rounded-md border border-gray-300 bg-white px-2 py-1.5 font-normal w-full}
+th,td{@apply text-left px-3 py-2 border-b border-gray-100 whitespace-nowrap}
+article select.input{@apply text-xs px-0.5}
