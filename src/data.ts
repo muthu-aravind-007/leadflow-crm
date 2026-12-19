@@ -31,8 +31,8 @@ export function seed(): Data {
   const data: Data = { leads:[], followUps:[], activities:[] }
   rows.forEach(([name,company,source,status,priority,value,due],i) => {
     const id = 'l'+i, first = name.split(' ')[0].toLowerCase(), stage = STATUSES.indexOf(status)
-    data.leads.push({ id,name,company,source,status,priority,value, email:`${first}@${company.split(' ')[0].toLowerCase()}.example`, phone:`+234 800 000 ${String(1000+i)}`, assigned:day(-30+i*2) })
-    const log = (type:ActivityType,text:string,after:number) => { const t = new Date(); t.setDate(t.getDate()-30+i*2+after); t.setHours(9+(i*3+after)%8,(i*17+after*11)%60,0,0); data.activities.push({ id:`a${i}-${data.activities.length}`, leadId:id, type, text, at:t.toISOString() }) }
+    data.leads.push({ id,name,company,source,status,priority,value, email:`${first}@${company.split(' ')[0].toLowerCase()}.example`, phone:`+234 800 000 ${String(1000+i)}`, assigned:day(-60+i*5) })
+    const log = (type:ActivityType,text:string,after:number) => { const t = new Date(); t.setDate(t.getDate()-60+i*5+after); t.setHours(9+(i*3+after)%8,(i*17+after*11)%60,0,0); data.activities.push({ id:`a${i}-${data.activities.length}`, leadId:id, type, text, at:t.toISOString() }) }
     log('Lead created',`${name} added from ${source}`,0)
     if (stage>0) log(source==='LinkedIn'?'LinkedIn message':'Email outreach',`Introduced our services to ${company}`,1)
     if (stage>1 && status!=='Lost') log('Response received',`${name} replied and asked for details`,3)
@@ -40,6 +40,23 @@ export function seed(): Data {
     if (stage>0 && stage<5 && i%2) log('LinkedIn message',`Sent a short check-in to ${name}`,6)
     if (due!==null) data.followUps.push({ id:'f'+i, leadId:id, date:day(due), method:source==='LinkedIn'?'LinkedIn':'Email', priority, notes:`Check in with ${name.split(' ')[0]} on next steps`, done:false })
   })
+  // Sample history so daily, weekly and monthly reports have something to compare
+  let n = 7; const rnd = () => { n = (n*1664525+1013904223)%4294967296; return n/4294967296 }
+  const pool = data.leads.filter(l => l.status!=='Won' && l.status!=='Lost')
+  const kinds:[ActivityType,number,(x:string)=>string][] = [['Email outreach',.36,x => `Sent a follow-up email to ${x}`],['LinkedIn message',.3,x => `Messaged ${x} on LinkedIn`],['Response received',.16,x => `${x} replied`],['Meeting scheduled',.09,x => `Call booked with ${x}`],['Follow-up completed',.09,x => `Completed a follow-up with ${x}`]]
+  for (let back=60; back>=0; back--) {
+    const d = new Date(); d.setDate(d.getDate()-back)
+    const count = d.getDay()%6===0 ? Math.floor(rnd()*2) : 1+Math.floor(rnd()*5)
+    for (let k=0; k<count; k++) {
+      const t = new Date(d); t.setHours(8+Math.floor(rnd()*9),Math.floor(rnd()*60),0,0)
+      const eligible = pool.filter(l => new Date(l.assigned)<=t)
+      if (t.getTime()>Date.now() || !eligible.length) continue
+      const lead = eligible[Math.floor(rnd()*eligible.length)]
+      let r = rnd(), pick = kinds[0]
+      for (const kd of kinds) { if (r<kd[1]) { pick = kd; break } r -= kd[1] }
+      data.activities.push({ id:`h${back}-${k}`, leadId:lead.id, type:pick[0], text:pick[2](lead.name), at:t.toISOString() })
+    }
+  }
   data.followUps.push({ id:'fd', leadId:'l10', date:day(-3), method:'Phone', priority:'Medium', notes:'Confirmed onboarding date', done:true })
   data.activities.push({ id:'ad', leadId:'l10', type:'Follow-up completed', text:'Confirmed onboarding date', at:new Date(Date.now()-72*36e5).toISOString() })
   return data
